@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Road to 50</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, game-flavoured: a teen's driving "career" screen, still dead simple to log on a phone
+   IDEA an open-world crime-game pause menu at sunset: stats, wanted-style stars, missions by level
+   PICTURE a coastal sunset highway with palms; stars light up for every 10 hours driven
+   COLOUR night plum ground (fixed in both themes), sunset pink #ff3d81, orange #ff8a3d, teal #2de2c6
+   TYPE Anton (skewed, poster headings) + Barlow
+   LAYOUT one 760px column: scene + hours, big Log button, stats, missions, drive log; same on phone */
+:root{color-scheme:dark;--bg:#1b0f24;--panel:#271633;--line:#3d2650;--ink:#fff4ec;--mute:#c9b3cf;--pink:#ff3d81;--orange:#ff8a3d;--teal:#2de2c6;--sun:#ffd166}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Barlow,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 48px}
+h1,h2,.big{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.05;margin:0}
+h1{font-size:clamp(40px,9vw,56px);transform:skew(-8deg);background:linear-gradient(180deg,var(--sun),var(--orange) 55%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent;padding:4px 6px 0 2px}
+h2{font-size:30px;transform:skew(-6deg);margin:36px 0 12px}
+.top{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;padding-top:20px}
+.who{color:var(--mute);font-size:14px}
+.hero{margin-top:12px;border-radius:18px;overflow:hidden;background:var(--panel);border:1px solid var(--line)}
+.scene{display:block;width:100%;height:clamp(170px,36vw,250px)}
+.hrs{padding:16px 18px 18px}
+.row1{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.big{font-size:clamp(48px,13vw,72px);white-space:nowrap}
+.big small{font-size:.42em;color:var(--mute)}
+.stars{display:flex;gap:4px}
+.stars svg{width:30px;height:30px}
+.bar{height:16px;border-radius:9px;background:#140a1b;border:1px solid var(--line);overflow:hidden;position:relative;margin-top:8px}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--pink),var(--orange));transition:width .8s}
+.bar.n i{background:linear-gradient(90deg,#5b5bff,var(--teal))}
+.bar b{position:absolute;top:0;bottom:0;width:1px;background:#ffffff40}
+.lbl{display:flex;justify-content:space-between;gap:8px;margin-top:14px;font-weight:600}
+.lbl span:last-child{color:var(--mute);font-weight:500;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat .v{font:700 26px/1.1 Barlow,sans-serif;white-space:nowrap}
+.stat .k{color:var(--mute);font-size:14px}
+.cta{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+button{font:inherit;color:inherit;cursor:pointer;border-radius:12px;min-height:44px;border:1px solid var(--line);background:var(--panel);padding:8px 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.go{flex:1 1 220px;font:400 24px/1 Anton,Impact,sans-serif;letter-spacing:.02em;background:linear-gradient(90deg,var(--pink),var(--orange));border:0;color:#1b0f24;min-height:56px}
+.go:active{transform:translateY(1px)}
+.timer{flex:1 1 180px;font-weight:700}
+.timer.on{border-color:var(--teal);color:var(--teal)}
+.lv{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.lvh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.lvh strong{font:400 22px/1 Anton,Impact,sans-serif;transform:skew(-6deg);display:inline-block}
+.lvh span{color:var(--mute);font-size:14px;white-space:nowrap}
+.sk{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;margin-top:6px;background:#1f1129}
+.code{font-weight:700;color:var(--orange)}
+.sk .nm small{display:block;color:var(--mute);font-size:13px}
+.pill{font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;border:1px solid var(--line)}
+.s0 .pill{color:var(--mute)}
+.s1 .pill{color:var(--sun);border-color:#ffd16666}
+.s2 .pill{color:#1b0f24;background:var(--teal);border-color:var(--teal)}
+.s2 .code{color:var(--teal)}
+.hint{color:var(--mute);font-size:14px;margin:-4px 0 12px}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);align-items:start}
+.dt{font-weight:700;line-height:1.2}
+.dt small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.what{font-weight:600}
+.meta{color:var(--mute);font-size:14px}
+.need{color:var(--sun);font-size:14px}
+.mins{text-align:right;white-space:nowrap;font-weight:700}
+.mins .nt{color:var(--teal)}
+.mins button{min-height:36px;padding:2px 10px;font-size:13px;margin-top:4px;font-weight:500}
+.note{color:var(--mute);font-size:14px;margin-top:18px}
+.msg{padding:10px 14px;border-radius:12px;background:#3a1630;border:1px solid var(--pink);margin-top:12px;display:none}
+.sheet{position:fixed;inset:0;background:#0b050fcc;display:none;align-items:end;justify-content:center;z-index:9;padding:0}
+.sheet.open{display:flex}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:92%;overflow:auto;padding:18px 16px 24px}
+.card h2{margin-top:4px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#140a1b;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.quick button{min-height:38px;padding:4px 10px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:44px;padding:6px 12px;font-weight:600;font-size:15px;text-align:left}
+.cl{flex-basis:100%;color:var(--mute);font-size:13px;font-weight:600;margin-top:6px}
+.chip[aria-pressed=true]{background:var(--orange);color:#1b0f24;border-color:var(--orange)}
+.chips.nw .chip[aria-pressed=true]{background:var(--sun);border-color:var(--sun)}
+.acts{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.acts .go{font-size:20px;min-height:50px}
+.del{color:var(--pink)}
+.exp{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}.exp span{color:var(--mute);font-weight:600}.exp button{font-weight:700;min-height:44px}.exp button:disabled{opacity:.45;cursor:default}
+#mute{min-height:38px;font-size:14px;padding:4px 12px;font-weight:600}#mute[aria-pressed=true]{border-color:var(--teal);color:var(--teal)}
+.big{color:#7ddc5a;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}.big small{color:#bbb}
+.hero{border-radius:4px;border:2px solid #000;box-shadow:0 0 0 2px var(--pink)}.lv{border-radius:4px;border-left:4px solid var(--pink)}.stat{border-radius:4px}
+#banner{position:fixed;left:0;right:0;top:36%;z-index:20;text-align:center;pointer-events:none;opacity:0;font:400 clamp(44px,13vw,110px)/1 Anton,Impact,sans-serif;text-transform:uppercase;color:#ffd166;text-shadow:4px 4px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000;letter-spacing:.04em;transform:skew(-6deg)}
+#banner small{display:block;font-size:.28em;color:#fff;letter-spacing:.1em;margin-top:8px}
+#banner.show{animation:ban 2.2s ease-out}
+@keyframes ban{0%{opacity:0;transform:scale(2.2) skew(-6deg)}12%{opacity:1;transform:scale(1) skew(-6deg)}80%{opacity:1}100%{opacity:0;transform:scale(1.05) skew(-6deg)}}
+@media(prefers-reduced-motion:reduce){#banner.show{animation:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}.sun-g{animation:none!important}}
+@media(min-width:620px){.sheet{align-items:center}.card{border-radius:20px}}
+</style>
+</head>
+<body>
+<div id="banner" aria-live="polite"></div>
+<div class="wrap">
+  <div class="top">
+    <h1>Road to 50</h1>
+    <div><div class="who" id="who">Supervised driving log · California provisional</div><button type="button" id="mute" aria-pressed="true" style="margin-top:6px">📻 Road FM 50 · on</button></div>
+  </div>
+
+  <section class="hero">
+    <svg class="scene" viewBox="0 0 400 180" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0f45"/><stop offset=".45" stop-color="#c2307a"/><stop offset=".8" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ffd166"/></linearGradient>
+        <linearGradient id="sunf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#ff3d81"/></linearGradient>
+        <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a59"/><stop offset="1" stop-color="#3a1550"/></linearGradient>
+        <linearGradient id="rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2150"/><stop offset="1" stop-color="#120818"/></linearGradient>
+        <mask id="cut"><rect width="400" height="180" fill="#fff"/><rect x="0" y="92" width="400" height="3" fill="#000"/><rect x="0" y="100" width="400" height="4" fill="#000"/><rect x="0" y="109" width="400" height="5" fill="#000"/></mask>
+        <g id="palm"><path d="M0 0 C2 -30 6 -60 4 -92" stroke="#170a1f" stroke-width="5" fill="none" stroke-linecap="round"/><g fill="#170a1f" transform="translate(4 -92)"><path d="M0 0 C-14 -8 -30 -6 -40 6 C-26 -2 -14 0 0 4Z"/><path d="M0 0 C14 -10 32 -8 42 4 C28 -3 14 -1 0 4Z"/><path d="M0 0 C-6 -14 -20 -22 -32 -20 C-18 -14 -8 -6 0 2Z"/><path d="M0 0 C8 -14 22 -20 34 -16 C20 -12 10 -6 0 2Z"/><path d="M0 0 C-2 -12 2 -24 10 -30 C6 -18 4 -8 0 2Z"/></g></g>
+      </defs>
+      <rect width="400" height="180" fill="url(#sky)"/>
+      <circle class="sun-g" cx="200" cy="112" r="46" fill="url(#sunf)" mask="url(#cut)"/>
+      <path d="M0 118 L40 104 L70 112 L110 98 L150 114 L0 118Z M250 114 L300 96 L330 108 L370 94 L400 104 L400 118Z" fill="#5a1f5e" opacity=".85"/>
+      <rect y="116" width="400" height="64" fill="url(#sea)"/>
+      <path d="M182 116 L218 116 L330 180 L70 180Z" fill="url(#rd)"/>
+      <g fill="#ffd166" id="dash"></g>
+      <path d="M182 116 L70 180 M218 116 L330 180" stroke="#ff3d81" stroke-width="1.5" opacity=".8"/>
+      <use href="#palm" transform="translate(40 180) scale(1.25)"/>
+      <use href="#palm" transform="translate(88 182) scale(.85)"/>
+      <use href="#palm" transform="translate(352 180) scale(-1.2 1.2)"/>
+      <use href="#palm" transform="translate(312 182) scale(-.75 .75)"/>
+    </svg>
+    <div class="hrs">
+      <div class="row1">
+        <div class="big" id="total">0h <small>/ 50h</small></div>
+        <div class="stars" id="stars" aria-label="Stars"></div>
+      </div>
+      <div class="lbl"><span>Wanted level · 1 star per 10h</span><span id="tl"></span></div>
+      <div class="bar" id="tbar"><i style="width:0"></i></div>
+      <div class="lbl"><span>Night hours</span><span id="nl"></span></div>
+      <div class="bar n" id="nbar"><i style="width:0"></i></div>
+    </div>
+  </section>
+
+  <div class="cta">
+    <button class="go" id="logBtn" type="button">+ Log a drive</button>
+    <button class="timer" id="timerBtn" type="button">Start drive timer</button>
+  </div>
+  <div class="msg" id="msg"></div>
+
+  <div class="stats" id="stats"></div>
+  <div class="exp" id="exp" hidden><span>Export</span><button type="button" id="xPdf">⬇ PDF report</button><button type="button" id="xCsv">⬇ CSV</button></div>
+
+  <h2>Missions</h2>
+  <p class="hint">Tap a skill to move it along: not started, working on it, nailed it. All of Level 1 and 2 before Level 3, per the DMV handbook.</p>
+  <div id="levels"></div>
+
+  <h2>Drive log</h2>
+  <ul class="log" id="log"></ul>
+  <p class="note" id="note">Loading the shared log…</p>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="fTitle">
+  <form class="card" id="form">
+    <h2 id="fTitle">Log a drive</h2>
+    <div class="two">
+      <div><label for="fDate">Date</label><input type="date" id="fDate" required></div>
+      <div><label for="fBy">Adult's initials</label><input id="fBy" maxlength="4" autocomplete="off" required></div>
+    </div>
+    <div class="two">
+      <div><label for="fDay">Day minutes</label><input type="number" id="fDay" min="0" max="600" step="5" inputmode="numeric" value="0"></div>
+      <div><label for="fNight">Night minutes</label><input type="number" id="fNight" min="0" max="600" step="5" inputmode="numeric" value="0"></div>
+    </div>
+    <div class="quick" id="quick"></div>
+    <label for="fWhat">Where / what you drove</label>
+    <input id="fWhat" maxlength="120" placeholder="School drop-off, freeway to Berkeley…">
+    <label>Skills practiced</label>
+    <div class="chips" id="cPrac"></div>
+    <label>Needs more practice</label>
+    <div class="chips nw" id="cNeed"></div>
+    <label for="fNote">Notes</label>
+    <input id="fNote" maxlength="160" placeholder="Rolling stops, great merge onto 80…">
+    <div class="acts">
+      <button class="go" type="submit" id="fSave">Save drive</button>
+      <button type="button" id="fCancel">Cancel</button>
+      <button type="button" class="del" id="fDel" hidden>Delete</button>
+    </div>
+  </form>
+</div>
+
+<script>
+{
+const LEVELS=[
+  {n:"Level 1",s:[["BUC","Backing up the car"],["DS","Driving a stick"],["LCC","Lane choice and control"],["LT/RT","Left and right turns"],["LAT","Looking ahead in traffic"],["SSC","Starting and stopping"]]},
+  {n:"Level 2",s:[["I","Intersections"],["KSAC","Keeping space around the car"],["LC","Lane changes"],["PT","Practicing in traffic"]]},
+  {n:"Level 3",s:[["PH","Parking on hills"],["PP","Parallel parking"],["UT","U-turns"]]},
+  {n:"Level 4",s:[["FD","Freeway driving"],["ND","Night driving"],["SPE","Special problems and emergencies"]]}
+];
+const CODES=LEVELS.flatMap(l=>l.s.map(s=>s[0]));
+const ST=["Not started","Working on it","Nailed it"];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const hm=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?(r?h+"h "+r+"m":h+"h"):r+"m"};
+const parseD=s=>{const [y,m,d]=String(s).split("-").map(Number);return new Date(y,(m||1)-1,d||1)};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+
+/* ---- 8-bit audio ---- */
+let AC=null,master=null,musicOn=store.get("r50music")!=="0",playing=false,nextT=0,step=0,lastStars=-1,dl=null;
+const mf=n=>440*Math.pow(2,(n-69)/12);
+function noise(t,d,v){const n=AC.sampleRate*d|0,buf=AC.createBuffer(1,n,AC.sampleRate),a=buf.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(g);g.connect(master);s.start(t)}
+function kick(t){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.0001,t+.15);o.connect(g);g.connect(master);o.start(t);o.stop(t+.16)}
+let bt;function banner(t,sub){const b=$("banner");b.innerHTML=esc(t)+(sub?"<small>"+esc(sub)+"</small>":"");b.classList.remove("show");void b.offsetWidth;b.classList.add("show");clearTimeout(bt);bt=setTimeout(()=>b.classList.remove("show"),2300)}
+const LEAD=[69,0,72,76,0,72,69,0, 67,0,71,74,0,71,67,0, 65,0,69,72,0,69,65,0, 68,0,71,76,0,71,68,64];
+const BASS=[45,43,41,40];
+function tone(type,f,t,d,v){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.02)}
+function sched(){
+  if(!AC||!musicOn)return;
+  while(nextT<AC.currentTime+.2){
+    const i=step%32,b=Math.floor(i/8),k=i%8,L=LEAD[i];
+    if(L)tone("square",mf(L),nextT,.17,.05);
+    tone("triangle",mf(BASS[b]+[0,0,12,0,0,7,12,0][k]),nextT,.13,.16);
+    if(k===0||k===4||k===5)kick(nextT);if(k===2||k===6)noise(nextT,.1,.12);if(k%2===1)noise(nextT,.03,.04);
+    nextT+=.2;step++;
+  }
+}
+function sfx(kind){
+  if(!AC||AC.state!=="running"||!musicOn)return;const t=AC.currentTime+.01;
+  const seq={tap:[[880]],open:[[659],[880],[1319]],coin:[[988],[1319,.22]],fanfare:[[523],[659],[784],[1047],[784],[1047,.3]],back:[[440],[330]]}[kind]||[[880]];
+  seq.forEach((n,i)=>tone("square",n[0],t+i*.07,n[1]||.09,.07));
+}
+function paintMute(){const b=$("mute");b.setAttribute("aria-pressed",String(musicOn));b.textContent=musicOn?"📻 Road FM 50 · on":"📻 Radio off"}
+function startAudio(){
+  try{
+    if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();master=AC.createGain();master.gain.value=.5;master.connect(AC.destination)}
+    if(AC.state==="suspended")AC.resume();
+    if(musicOn&&!playing&&AC.state!=="closed"){playing=true;nextT=AC.currentTime+.05;step=0;
+      [[523],[659],[784],[1047]].forEach((n,i)=>tone("square",n[0],AC.currentTime+.05+i*.09,.12,.07));
+      nextT+=.45;setInterval(sched,60)}
+  }catch(e){}
+}
+["pointerdown","keydown","touchstart"].forEach(ev=>addEventListener(ev,startAudio,{once:true,passive:true}));
+startAudio();
+document.addEventListener("click",e=>{if(e.target.closest("button")&&e.target.id!=="mute")sfx("tap")},true);
+$("mute").onclick=()=>{musicOn=!musicOn;store.set("r50music",musicOn?"1":"0");paintMute();if(musicOn){playing=false;startAudio()}};
+paintMute();
+
+/* ---- exports ---- */
+const sortedAsc=()=>[...drives].sort((a,b)=>(a.date+(a.at||"")).localeCompare(b.date+(b.at||"")));
+const names=Object.fromEntries(LEVELS.flatMap(l=>l.s));
+function sumTot(){const day=drives.reduce((a,d)=>a+(+d.day||0),0),night=drives.reduce((a,d)=>a+(+d.night||0),0);return{day,night,tot:day+night}}
+async function saveFile(name,data){
+  if(!dl){flash("Downloads aren't available in this view.");return}
+  try{await dl.save({filename:name,data});sfx("coin")}
+  catch(err){if(err?.code!=="declined")flash(err?.code==="host_unavailable"?"This app can't save files. Open the page in a browser to export.":"Couldn't export that file.")}
+}
+const cell=v=>{let t=String(v??"");if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+function exportCsv(){
+  const rows=[["Date","Adult initials","Day minutes","Night minutes","Total minutes","Where / what","Skills practiced","Needs practice","Notes"]];
+  sortedAsc().forEach(d=>rows.push([d.date,d.by,+d.day||0,+d.night||0,(+d.day||0)+(+d.night||0),d.what,(d.codes||[]).join(" "),[(d.needCodes||[]).join(" "),d.needs].filter(Boolean).join(" | "),d.note]));
+  saveFile("road-to-50-drive-log.csv","\ufeff"+rows.map(r=>r.map(cell).join(",")).join("\r\n"));
+}
+function exportPdf(){
+  const J=window.jspdf;if(!J){flash("The PDF tool didn't load. Check your connection and reload.");return}
+  const doc=new J.jsPDF({unit:"pt",format:"letter"}),M=48;let y=M;
+  const need=h=>{if(y+h>744){doc.addPage();y=M}};
+  const T=sumTot();
+  doc.setFont("helvetica","bold");doc.setFontSize(24);doc.text("Road to 50: Supervised Driving Log",M,y);y+=20;
+  doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text("Exported "+new Date().toLocaleDateString(),M,y);y+=24;
+  doc.setFontSize(12);doc.text("Total "+hm(T.tot)+" of 50h   |   Day "+hm(T.day)+"   |   Night "+hm(T.night)+" of 10h   |   "+drives.length+" drives",M,y);y+=28;
+  doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text("Skills",M,y);y+=16;doc.setFontSize(10);
+  LEVELS.forEach(l=>{need(18);doc.setFont("helvetica","bold");doc.text(l.n,M,y);y+=13;doc.setFont("helvetica","normal");
+    l.s.forEach(s=>{need(13);doc.text(s[0],M+8,y);doc.text(s[1],M+64,y);doc.text(ST[+status[s[0]]||0],M+330,y);y+=13});y+=4});
+  y+=8;need(40);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text("Drives",M,y);y+=16;
+  const head=()=>{doc.setFontSize(9);doc.setFont("helvetica","bold");doc.text("Date",M,y);doc.text("Adult",M+62,y);doc.text("Day",M+102,y);doc.text("Night",M+140,y);doc.text("Where, skills and notes",M+184,y);y+=6;doc.line(M,y,564,y);y+=12;doc.setFont("helvetica","normal")};
+  head();
+  sortedAsc().forEach(d=>{
+    const txt=[d.what||"Drive",(d.codes||[]).length?"Practiced: "+d.codes.join(", "):"",[(d.needCodes||[]).join(", "),d.needs].filter(Boolean).length?"Work on: "+[(d.needCodes||[]).join(", "),d.needs].filter(Boolean).join(" | "):"",d.note||""].filter(Boolean).join("\n");
+    const lines=doc.splitTextToSize(txt,376).slice(0,8);
+    const h=Math.max(13,lines.length*11+4);
+    if(y+h>744){doc.addPage();y=M;head()}
+    doc.text(d.date||"",M,y);doc.text(String(d.by||""),M+62,y);doc.text(hm(+d.day||0),M+102,y);doc.text(hm(+d.night||0),M+140,y);doc.text(lines,M+184,y);y+=h+2;
+  });
+  saveFile("road-to-50-report.pdf",doc.output("arraybuffer"));
+}
+$("xCsv").onclick=exportCsv;$("xPdf").onclick=exportPdf;
+(async()=>{try{dl=await window.claude?.use?.("downloads")}catch(e){}$("exp").hidden=!dl})();
+
+let drives=[],status={},db=null,canWrite=true,editId=null,timerStart=Number(store.get("r50timer"))||0;
+
+const ticks=[10,20,30,40].map(h=>'<b style="left:'+(h*2)+'%"></b>').join("");
+$("tbar").insertAdjacentHTML("beforeend",ticks);
+$("dash").innerHTML=[0,1,2,3,4,5].map(i=>{const t=i/6,y=118+62*t*t+t*4,w=1+5*t,h=2+7*t;return '<rect x="'+(200-w/2)+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="1"/>'}).join("");
+
+function star(on){return '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="'+(on?"#ffd166":"none")+'" stroke="'+(on?"#ff8a3d":"#6b4a7a")+'" stroke-width="1.6" stroke-linejoin="round"/></svg>'}
+
+function render(){
+  const day=drives.reduce((a,d)=>a+(+d.day||0),0),night=drives.reduce((a,d)=>a+(+d.night||0),0),tot=day+night;
+  $("total").innerHTML=esc(hm(tot))+' <small>/ 50h</small>';
+  {const sn=Math.min(5,Math.floor(tot/600));if(lastStars>=0&&sn>lastStars){sfx("fanfare");banner("Wanted level "+sn,"Keep driving")}lastStars=sn}
+  $("stars").innerHTML=[1,2,3,4,5].map(i=>star(tot>=i*600)).join("");
+  $("stars").setAttribute("aria-label",Math.min(5,Math.floor(tot/600))+" of 5 stars, one per 10 hours");
+  $("tbar").firstElementChild.style.width=Math.min(100,tot/30)+"%";
+  $("nbar").firstElementChild.style.width=Math.min(100,night/6)+"%";
+  $("tl").textContent=tot>=3000?"Done!":hm(3000-tot)+" to go";
+  $("nl").textContent=hm(night)+" / 10h"+(night>=600?" · done":" · "+hm(600-night)+" left");
+  let eta="—",pace="—";
+  if(drives.length){
+    const first=drives.reduce((a,d)=>d.date<a?d.date:a,drives[0].date);
+    const days=Math.max(1,Math.round((parseD(today())-parseD(first))/864e5)+1);
+    const per=tot/days;pace=hm(per*7)+"/wk";
+    if(tot>=3000)eta="Done";else if(per>0){const e=new Date();e.setDate(e.getDate()+Math.ceil((3000-tot)/per));eta=e.toLocaleDateString(undefined,{month:"short",day:"numeric"})}
+  }
+  $("stats").innerHTML=[[hm(day),"Day driving"],[hm(night),"Night driving"],[drives.length,"Drives logged"],[pace,"Recent pace"],[eta,"50h at this pace"]].map(s=>'<div class="stat"><div class="v">'+esc(s[0])+'</div><div class="k">'+s[1]+'</div></div>').join("");
+  const cnt={};drives.forEach(d=>(d.codes||[]).forEach(c=>cnt[c]=(cnt[c]||0)+1));
+  $("levels").innerHTML=LEVELS.map(l=>{const done=l.s.filter(s=>status[s[0]]===2).length;return '<div class="lv"><div class="lvh"><strong>'+l.n+'</strong><span>'+done+' of '+l.s.length+' nailed</span></div>'+l.s.map(s=>{const v=+status[s[0]]||0,c=cnt[s[0]]||0;return '<button type="button" class="sk s'+v+'" data-k="'+s[0]+'"><span class="code">'+s[0]+'</span><span class="nm">'+s[1]+(c?'<small>Practiced on '+c+' logged drive'+(c>1?"s":"")+'</small>':"")+'</span><span class="pill">'+ST[v]+'</span></button>'}).join("")+'</div>'}).join("");
+  const sorted=[...drives].sort((a,b)=>(b.date+(b.at||"")).localeCompare(a.date+(a.at||"")));
+  $("log").innerHTML=sorted.map(d=>{const dt=parseD(d.date);const codes=(d.codes||[]).join(", "),need=[(d.needCodes||[]).join(", "),d.needs].filter(Boolean).join(" · ");
+    return '<li><div class="dt">'+dt.toLocaleDateString(undefined,{month:"short",day:"numeric"})+'<small>'+dt.toLocaleDateString(undefined,{weekday:"short"})+'</small></div><div><div class="what">'+esc(d.what||"Drive")+'</div>'+(codes?'<div class="meta">Practiced '+esc(codes)+'</div>':"")+(need?'<div class="need">Work on: '+esc(need)+'</div>':"")+(d.note?'<div class="meta">'+esc(d.note)+'</div>':"")+'<div class="meta">Signed off: '+esc(d.by||"?")+'</div></div><div class="mins">'+(+d.day?'<div>'+esc(hm(d.day))+' day</div>':"")+(+d.night?'<div class="nt">'+esc(hm(d.night))+' night</div>':"")+(canWrite&&db?'<button type="button" data-e="'+esc(d.id)+'">Edit</button>':"")+'</div></li>'}).join("");
+}
+
+function chips(el,sel){el.innerHTML=LEVELS.map(l=>'<div class="cl">'+l.n+'</div>'+l.s.map(s=>'<button type="button" class="chip" data-c="'+s[0]+'" aria-pressed="'+sel.includes(s[0])+'">'+s[1]+'</button>').join("")).join("")}
+function picked(el){return [...el.querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.c)}
+$("quick").innerHTML=["+15 day","+30 day","+60 day","+15 night","+30 night","+60 night"].map(t=>'<button type="button">'+t+'</button>').join("");
+
+function openForm(d){
+  editId=d&&d.id||null;
+  $("fTitle").textContent=editId?"Edit drive":"Log a drive";
+  $("fDate").value=d?.date||today();
+  $("fBy").value=d?.by||store.get("r50by")||"";
+  $("fDay").value=d?.day||0;$("fNight").value=d?.night||0;
+  $("fWhat").value=d?.what||"";$("fNote").value=d?.note||"";
+  chips($("cPrac"),d?.codes||[]);chips($("cNeed"),d?.needCodes||[]);
+  $("fDel").hidden=!editId;
+  $("sheet").classList.add("open");$("fDate").focus();sfx("open");
+}
+function closeForm(){$("sheet").classList.remove("open");editId=null}
+function flash(t){const m=$("msg");m.textContent=t;m.style.display=t?"block":"none"}
+
+async function save(e){
+  e.preventDefault();
+  const day=Math.max(0,Math.round(+$("fDay").value||0)),night=Math.max(0,Math.round(+$("fNight").value||0));
+  if(!day&&!night){$("fDay").focus();return}
+  const old=drives.find(x=>x.id===editId);
+  const rec={date:$("fDate").value||today(),by:$("fBy").value.trim().toUpperCase(),day,night,what:$("fWhat").value.trim(),note:$("fNote").value.trim(),codes:picked($("cPrac")),needCodes:picked($("cNeed")),needs:old?.needs||"",at:old?.at||new Date().toISOString()};
+  store.set("r50by",rec.by);
+  $("fSave").disabled=true;
+  try{
+    if(editId)await db.collection("drives").doc(editId).set(rec);
+    else await db.collection("drives").add(rec);
+    closeForm();flash("");sfx("coin");banner("Drive logged","+"+hm(day+night)+" on the clock");
+  }catch(err){flash(err?.code==="invalid_argument"?"You can view this log but not add to it. Ask Bobby for Contributor access.":"Couldn't save. Check your connection and try again.")}
+  $("fSave").disabled=false;
+}
+
+$("logBtn").onclick=()=>{if(!db){flash("The shared log isn't connected yet, so drives can't be saved right now.");return}openForm(null)};
+$("fCancel").onclick=closeForm;
+$("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeForm()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeForm()});
+$("form").addEventListener("submit",save);
+$("form").addEventListener("click",e=>{
+  const c=e.target.closest(".chip");if(c){c.setAttribute("aria-pressed",c.getAttribute("aria-pressed")!=="true");return}
+  const q=e.target.closest(".quick button");if(q){const [n,k]=q.textContent.slice(1).split(" ");const f=$(k==="day"?"fDay":"fNight");f.value=(+f.value||0)+(+n)}
+});
+let delArm=false;
+$("fDel").onclick=async()=>{
+  if(!delArm){delArm=true;$("fDel").textContent="Tap again to delete";setTimeout(()=>{delArm=false;$("fDel").textContent="Delete"},3000);return}
+  try{await db.collection("drives").doc(editId).delete();closeForm()}catch(err){flash("Couldn't delete that drive.")}
+};
+$("log").addEventListener("click",e=>{const b=e.target.closest("[data-e]");if(b)openForm(drives.find(d=>d.id===b.dataset.e))});
+$("levels").addEventListener("click",async e=>{
+  const b=e.target.closest(".sk");if(!b||!db||!canWrite)return;
+  const k=b.dataset.k,prev={...status};status={...status,[k]:((+status[k]||0)+1)%3};render();sfx(status[k]===2?"fanfare":"tap");if(status[k]===2)banner("Mission passed","Respect + "+k+" · "+(names[k]||""));
+  try{await db.doc("skills/status").set(status)}catch(err){status=prev;render();flash("Couldn't update that skill.")}
+});
+
+function paintTimer(){
+  const b=$("timerBtn");
+  if(!timerStart){b.textContent="Start drive timer";b.classList.remove("on");return}
+  b.classList.add("on");b.textContent="Stop · "+hm((Date.now()-timerStart)/6e4);
+}
+$("timerBtn").onclick=()=>{
+  if(!timerStart){timerStart=Date.now();store.set("r50timer",String(timerStart));paintTimer();return}
+  const mins=Math.max(5,Math.round((Date.now()-timerStart)/3e5)*5),hr=new Date().getHours();
+  timerStart=0;store.set("r50timer","0");paintTimer();
+  if(!db){flash("Timer stopped at "+hm(mins)+", but the shared log isn't connected.");return}
+  openForm(null);
+  if(hr>=17||hr<6)$("fNight").value=mins;else $("fDay").value=mins;
+};
+setInterval(paintTimer,30000);paintTimer();
+render();
+
+(async()=>{
+  const timeout=setTimeout(()=>{$("note").textContent="Can't reach the shared log yet. Check your connection."},10000);
+  db=await window.claude?.use?.("db");
+  if(!db){clearTimeout(timeout);$("note").textContent="Sign in to claude.ai to see and add drives.";return}
+  try{const u=await window.claude.use("user");const w=await u?.can?.("data.write");if(w===false)canWrite=false}catch(e){}
+  if(!canWrite){$("logBtn").hidden=true;$("timerBtn").hidden=true;$("who").textContent="View only · parents log the drives"}
+  db.collection("drives").onSnapshot(s=>{
+    drives=s.docs.map(d=>({id:d.id,...d.data()}));
+    if(!s.metadata.fromCache){clearTimeout(timeout);$("note").textContent=drives.length?"Shared live with everyone who has this link.":"No drives yet. Tap Log a drive to add the first one."}
+    render();
+  },()=>{clearTimeout(timeout);$("note").textContent="Lost connection to the shared log. Reload to try again."});
+  db.doc("skills/status").onSnapshot(s=>{status=s.exists?{...s.data()}:{};render()},()=>{});
+})();
+}
+</script>
+</body>
+</html>
